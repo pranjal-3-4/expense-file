@@ -37,8 +37,8 @@ export function Masthead() {
   return (
     <header className="masthead">
       <div className="mast-rule" />
-      <div className="mast-kicker">A PERSONAL EXPENSE FILE</div>
-      <h1>The Expense File</h1>
+      <div className="mast-kicker">A PERSONAL EXPENSE SPLITTER</div>
+      <h1>Expense Splitter</h1>
       <div className="mast-subtitle">People owe you money!</div>
       <div className="mast-rule double" />
     </header>

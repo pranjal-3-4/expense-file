@@ -26,5 +26,5 @@ app.use((error, _request, response, _next) => {
 });
 
 app.listen(port, () => {
-  console.log(`Expense File API listening on port ${port}`);
+  console.log(`Expense Splitter API listening on port ${port}`);
 });

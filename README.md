@@ -1,4 +1,4 @@
-# The Expense File
+# Expense Splitter
 
 A paper-inspired expense tracker for shared trips and groups. Add local participant names, record costs, split equally or by shares, add tax, and keep a history of repayments.
 

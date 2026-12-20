@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Expense File</title>
+<meta name="claude:search" content="A trip expense ledger for splitting costs with friends, styled like a newspaper and paper collage with banknotes, coins, pins and red string. Add trips, people and expenses, split equally or by shares, add tax, and record repayments.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#EAE4D8;--paper:#FBF8F0;--ink:#111110;--red:#F01820;--redl:#F01820;--mustard:#F2BD27;--green:#54B86C;--blue:#2454C7;--bluel:#D5E0FF;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Times New Roman",Times,serif;font-size:16px;line-height:1.42;min-height:100vh}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;font-weight:700;line-height:1.12}h2{font-size:21px;font-weight:700}h3{font-size:17px;font-weight:700}
+.small{font-size:14px}
+.paper-wall{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.paper-wall svg{position:absolute;filter:grayscale(1);opacity:.30}
+.paper-wall .currency{filter:none;opacity:.38}
+.paper-wall .news-left{left:-88px;top:86px;transform:rotate(-7deg)}
+.paper-wall .receipt-right{right:-42px;top:16%;transform:rotate(6deg)}
+.paper-wall .currency-note{left:-116px;bottom:62px;transform:rotate(8deg)}
+.paper-wall .coin-stack{right:5%;bottom:3%;transform:rotate(-7deg)}
+#root{position:relative;z-index:1}
+.wrap{max-width:880px;margin:0 auto;padding:16px 18px 80px}
+.mast{text-align:center;border-top:3px solid var(--ink);border-bottom:4px double var(--ink);padding:8px 0 7px;margin-bottom:22px;position:relative;background:var(--paper)}
+.mast b{display:block;font-size:31px;letter-spacing:.015em;line-height:1.08}
+.mast span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:400}
+.exitbar{display:flex;justify-content:flex-end;margin:0 0 7px;position:relative;z-index:2}
+.card{position:relative;background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:18px 18px 16px;z-index:1}
+.card::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:var(--red);border:2px solid var(--ink)}
+.thread>.card:nth-child(3n+2)::before,.pin2::before{background:var(--blue)}
+.thread>.card:nth-child(3n)::before{background:var(--mustard)}
+.stack{display:grid;gap:12px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.thread{display:grid;gap:24px;position:relative}
+.thread::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px dashed var(--red);z-index:0}
+.thread>*{position:relative;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.btn{background:var(--paper);border:1.5px solid var(--ink);padding:6px 14px;font-weight:400}
+.btn:hover{background:var(--mustard)}
+.btn:active{background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--green)}.btn.primary:hover{background:#7FD197}
+.btn.danger:hover,.btn.exit:hover{background:#F01820;color:#fff}
+.btn:disabled{background:#D8CDB0;border-style:dashed;cursor:not-allowed}
+.btn.sm{padding:3px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{display:grid;gap:4px;font-weight:400;font-size:15px}
+input{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);padding:7px 10px;min-width:0}
+input:hover{border-color:var(--blue);background:var(--bluel)}
+input:focus{outline:3px solid var(--blue);outline-offset:1px;background:#fff}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
+.chip{background:var(--paper);border:1.5px solid var(--ink);padding:4px 12px;font-weight:400}
+.chip:hover{background:var(--bluel)}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--mustard);box-shadow:inset 0 -5px 0 var(--red)}
+.chip[aria-pressed=true]::before{content:"✓ "}
+.seg{display:inline-flex;border:1.5px solid var(--ink)}
+.seg button{background:var(--paper);border:0;padding:5px 13px;font-weight:400}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button:hover{background:var(--bluel)}
+.tabs{display:flex;gap:0;border-bottom:3px solid var(--ink);margin:18px 0 22px}
+.tab{background:var(--paper);border:1.5px solid var(--ink);border-bottom:0;margin-right:5px;padding:6px 16px;font-weight:400}
+.tab:hover{background:var(--bluel)}
+.tab[aria-selected=true]{background:var(--mustard);box-shadow:inset 0 5px 0 var(--red)}
+.tripcard{text-align:left;background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--blue);padding:14px;display:grid;gap:3px;position:relative}
+.tripcard:nth-child(even){box-shadow:3px 3px 0 var(--red)}
+.tripcard:hover{background:#FFE88A}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border:1.5px solid var(--ink);border-left:8px solid var(--green);background:var(--paper);flex-wrap:wrap}
+.item:hover{background:#FFF1B8}
+.item.pay{border-left-color:var(--blue)}
+.amt{font-weight:700;font-variant-numeric:tabular-nums}
+.empty{text-align:center;padding:24px 18px;border:1.5px dashed var(--ink);background:var(--paper);display:grid;gap:10px;justify-items:center}
+.stamp{display:inline-block;border:2px solid var(--red);padding:0 9px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;transform:rotate(-3deg);font-size:13px}
+.err{background:var(--redl);border:2px solid var(--ink);padding:8px 12px;font-weight:700}
+.slip{border:2px dashed var(--ink);padding:12px 14px;background:#fff;display:grid;gap:5px}
+.slip div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--ink)}
+.slip .tot{border-bottom:2px double var(--ink);font-weight:700;font-size:18px}
+.pill{border:1.5px solid var(--ink);padding:1px 9px;font-weight:400;font-size:14px;background:var(--paper)}
+.pill.pos{background:var(--green)}.pill.neg{background:var(--mustard)}
+.edit{position:relative;width:31px;height:31px;padding:0;display:inline-grid;place-items:center;background:var(--paper);border:1.5px solid var(--ink)}
+.edit:hover{background:var(--mustard)}
+.edit:hover::after,.edit:focus-visible::after{content:"Edit";position:absolute;bottom:120%;left:50%;transform:translateX(-50%);background:var(--mustard);border:2px solid var(--ink);padding:0 8px;font-size:14px;font-weight:700;z-index:5}
+.shr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.shr b{min-width:90px}
+.new-trip-action{display:flex;justify-content:center;margin-top:20px}
+.new-trip-action .btn{min-width:180px}
+.item h3{font-weight:600}
+.item .small{font-weight:400}
+@media(max-width:600px){
+  .wrap{padding:12px 12px 70px}.mast b{font-size:27px}.tabs{overflow-x:auto}.tab{white-space:nowrap;padding:6px 11px}
+  .paper-wall .news-left{left:-170px;top:90px}.paper-wall .receipt-right{right:-115px;top:31%}
+  .paper-wall .currency-note{left:-190px;bottom:34px}.paper-wall .coin-stack{right:-65px;bottom:3%}
+  .paper-wall svg{opacity:.18}.paper-wall .currency{opacity:.22}
+}
+</style>
+</head>
+<body>
+<!-- Static newspaper, receipt, and currency collage drawn in SVG; no image files or libraries. -->
+<div class="paper-wall" aria-hidden="true">
+  <svg class="news-left" width="300" height="360" viewBox="0 0 300 360">
+    <path d="M9 5h281v344l-14-4-12 7-15-5-14 6-14-5-15 7-14-5-14 5-15-6-14 5-15-6-14 5-15-7-14 5-14-6z" fill="#F2F0E9" stroke="#181818" stroke-width="2"/>
+    <text x="22" y="29" font-size="10" letter-spacing="2">THE DAILY ACCOUNTS · EST. 1924</text><path d="M20 38h258M20 42h258" stroke="#111" stroke-width="1.5"/>
+    <text x="20" y="72" font-size="25" font-weight="bold">TRAVEL &amp;</text><text x="20" y="98" font-size="25" font-weight="bold">MONEY</text>
+    <path d="M20 108h258" stroke="#111" stroke-width="2"/>
+    <text x="20" y="127" font-size="9" font-weight="bold">KEEP EVERY RECEIPT</text>
+    <path d="M20 137h116M20 144h116M20 151h116M20 158h116M20 165h116M20 172h116M20 179h116M20 186h116M20 193h116M20 200h116M20 207h116M20 214h116M20 221h116M20 228h116M20 235h116M20 242h116M20 249h116M20 256h116M20 263h116M20 270h116M20 277h116M20 284h116M20 291h116M20 298h116M20 305h116M20 312h116" stroke="#292929" stroke-width="1.4"/>
+    <path d="M148 137h130M148 144h130M148 151h130M148 158h130M148 165h130M148 172h130M148 179h130M148 186h130M148 193h130M148 200h130M148 207h130M148 214h130M148 221h130M148 228h130M148 235h130M148 242h130M148 249h130M148 256h130M148 263h130M148 270h130M148 277h130M148 284h130M148 291h130M148 298h130M148 305h130M148 312h130" stroke="#292929" stroke-width="1.4"/>
+    <text x="20" y="334" font-size="10" letter-spacing="1">BILLS · NOTES · SMALL CHANGE</text>
+  </svg>
+  <svg class="receipt-right" width="190" height="350" viewBox="0 0 190 350">
+    <path d="M8 5h174v320l-8 8-9-8-9 8-9-8-9 8-9-8-9 8-9-8-9 8-9-8-9 8-9-8-9 8-9-8-9 8-9-8-9 8z" fill="#F6F4ED" stroke="#171717" stroke-width="2"/>
+    <text x="95" y="35" text-anchor="middle" font-size="18" font-weight="bold" letter-spacing="2">RECEIPT</text>
+    <text x="25" y="57" font-size="8" letter-spacing="1">DATE ________  NO. ______</text><path d="M22 69h146" stroke="#111" stroke-dasharray="3 3"/>
+    <text x="22" y="90" font-size="9" font-weight="bold">ITEM</text><text x="166" y="90" text-anchor="end" font-size="9" font-weight="bold">AMOUNT</text>
+    <path d="M22 99h146M22 122h146M22 145h146M22 168h146M22 191h146M22 214h146M22 237h146" stroke="#333" stroke-width="1"/>
+    <text x="23" y="116" font-size="9">________________</text><text x="23" y="139" font-size="9">________________</text><text x="23" y="162" font-size="9">________________</text><text x="23" y="185" font-size="9">________________</text><text x="23" y="208" font-size="9">________________</text>
+    <path d="M22 257h146" stroke="#111" stroke-dasharray="3 3"/><text x="22" y="279" font-size="11" font-weight="bold">TOTAL</text><path d="M85 275h82" stroke="#111" stroke-width="1.5"/>
+    <text x="95" y="308" text-anchor="middle" font-size="8" letter-spacing="1">THANK YOU</text>
+  </svg>
+  <svg class="currency-note" width="320" height="160" viewBox="0 0 320 160">
+    <rect x="4" y="4" width="312" height="152" rx="3" fill="#E8E5D9" stroke="#173D29" stroke-width="3"/>
+    <rect x="13" y="13" width="294" height="134" fill="none" stroke="#315C43" stroke-width="1.5"/>
+    <path d="M20 30c30 0 30 100 0 100M300 30c-30 0-30 100 0 100M28 26c40 0 40 108 0 108M292 26c-40 0-40 108 0 108" fill="none" stroke="#315C43" stroke-width="1"/>
+    <ellipse cx="160" cy="80" rx="55" ry="50" fill="none" stroke="#315C43" stroke-width="2"/><ellipse cx="160" cy="80" rx="45" ry="40" fill="none" stroke="#315C43" stroke-width="1"/>
+    <text x="160" y="96" text-anchor="middle" font-size="48" font-weight="bold" fill="#173D29">₹</text>
+    <text x="35" y="53" font-size="22" font-weight="bold" fill="#173D29">500</text><text x="239" y="126" font-size="22" font-weight="bold" fill="#173D29">500</text>
+    <text x="160" y="27" text-anchor="middle" font-size="8" letter-spacing="1" fill="#173D29">SPECIMEN · CURRENCY COLLAGE</text>
+  </svg>
+  <svg class="coin-stack" width="190" height="170" viewBox="0 0 190 170">
+    <g fill="#D8CBA7" stroke="#806B3F" stroke-width="2"><ellipse cx="55" cy="135" rx="43" ry="13"/><path d="M12 112v23c0 7 19 13 43 13s43-6 43-13v-23"/><ellipse cx="55" cy="112" rx="43" ry="13"/><ellipse cx="130" cy="145" rx="45" ry="12"/><path d="M85 122v23c0 7 20 12 45 12s45-5 45-12v-23"/><ellipse cx="130" cy="122" rx="45" ry="12"/></g>
+    <g fill="#E5D7B1" stroke="#806B3F" stroke-width="2"><ellipse cx="85" cy="78" rx="40" ry="13"/><path d="M45 45v33c0 8 18 14 40 14s40-6 40-14V45"/><ellipse cx="85" cy="45" rx="40" ry="13"/><circle cx="85" cy="59" r="19" fill="none"/><text x="85" y="67" text-anchor="middle" font-size="24" font-weight="bold" fill="#57451E" stroke="none">₹</text></g>
+  </svg>
+</div>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script type="text/babel">
+const { useState } = React;
+
+/* ============ 1. HELPERS (plain JavaScript) ============ */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const today = () => new Date().toISOString().slice(0, 10);
+const money = n => "₹" + (n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const toggle = (list, id) => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
+
+// Split a total between people. Returns { personId: amount }.
+// method "equal": split = array of ids.  method "shares": shares = { id: number }.
+function splitTotal(method, total, split, shares) {
+  const out = {};
+  if (method === "shares") {
+    const sum = Object.values(shares).reduce((s, v) => s + (+v || 0), 0);
+    if (sum > 0) Object.keys(shares).forEach(id => { const v = +shares[id] || 0; if (v > 0) out[id] = (total * v) / sum; });
+  } else if (split.length > 0) {
+    split.forEach(id => (out[id] = total / split.length));
+  }
+  return out;
+}
+
+// Balance per person: positive = gets money back, negative = owes
+function getBalances(trip) {
+  const b = {};
+  trip.people.forEach(p => (b[p.id] = 0));
+  trip.expenses.forEach(e => {
+    b[e.payer] = (b[e.payer] || 0) + e.amount;
+    const owed = splitTotal(e.method, e.amount, e.split, e.shares);
+    Object.keys(owed).forEach(id => (b[id] -= owed[id]));
+  });
+  trip.payments.forEach(p => { b[p.from] += p.amount; b[p.to] -= p.amount; });
+  return b;
+}
+
+// Who pays whom: match the biggest debtor with the biggest creditor
+function getSuggestions(balances) {
+  const cr = [], db = [];
+  Object.entries(balances).forEach(([id, v]) => { if (v > 0.005) cr.push({ id, v }); if (v < -0.005) db.push({ id, v: -v }); });
+  cr.sort((a, b) => b.v - a.v); db.sort((a, b) => b.v - a.v);
+  const out = []; let i = 0, j = 0;
+  while (i < cr.length && j < db.length) {
+    const amt = Math.min(cr[i].v, db[j].v);
+    out.push({ from: db[j].id, to: cr[i].id, amount: amt });
+    cr[i].v -= amt; db[j].v -= amt;
+    if (cr[i].v < 0.005) i++;
+    if (db[j].v < 0.005) j++;
+  }
+  return out;
+}
+
+/* ============ 2. SMALL PIECES ============ */
+function Empty({ title, text, action, onAction }) {
+  return (
+    <div className="empty">
+      <h2>{title}</h2>
+      {text && <p style={{ maxWidth: 420 }}>{text}</p>}
+      {action && <button className="btn primary" onClick={onAction}>{action}</button>}
+    </div>
+  );
+}
+
+function EditBtn({ onClick }) {
+  return (
+    <button className="edit" aria-label="Edit" onClick={onClick}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111110" strokeWidth="2.2" strokeLinejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z" /><path d="M14 6l4 4" /></svg>
+    </button>
+  );
+}
+
+function PersonChips({ people, selected, onToggle }) {
+  return (
+    <div className="row">
+      {people.map(p => (
+        <button type="button" key={p.id} className="chip" aria-pressed={selected.includes(p.id)} onClick={() => onToggle(p.id)}>{p.name}</button>
+      ))}
+    </div>
+  );
+}
+
+function Mast() {
+  return <div className="mast"><b>The Expense File</b><span>People owe you money!</span></div>;
+}
+
+/* ============ 3. WELCOME + FAKE SIGN-IN (UI only) ============ */
+function Welcome({ go }) {
+  return (
+    <div className="wrap" style={{ maxWidth: 560, paddingTop: 50 }}>
+      <Mast />
+      <div className="card stack">
+        <h1>Shared expenses, sorted.</h1>
+        <p>For trips, stays, meals, and everything in between.</p>
+        <button className="btn primary" onClick={() => go("signin")}>Sign in</button>
+        <button className="btn" onClick={() => go("signup")}>Sign up</button>
+        <button className="btn" onClick={() => go("app")}>Continue without an account</button>
+      </div>
+    </div>
+  );
+}
+
+function Auth({ mode, go }) {
+  const up = mode === "signup";
+  return (
+    <div className="wrap" style={{ maxWidth: 480, paddingTop: 50 }}>
+      <Mast />
+      <div className="card stack">
+        <h2>{up ? "Sign up" : "Sign in"}</h2>
+        <p className="small">Preview only. Nothing is sent or saved.</p>
+        {up && <label>Name<input autoComplete="off" /></label>}
+        <label>Email<input type="email" /></label>
+        <label>Password<input type="password" /></label>
+        <button className="btn primary" onClick={() => go("app")}>{up ? "Continue" : "Sign in"}</button>
+        <div className="row between">
+          <button className="btn sm" onClick={() => go("welcome")}>← Back</button>
+          <button className="btn sm" onClick={() => go(up ? "signin" : "signup")}>{up ? "Have an account?" : "Need an account?"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 4. TRIPS ============ */
+function TripForm({ initial, onSave, onCancel }) {
+  const [name, setName] = useState(initial ? initial.name : "");
+  const [start, setStart] = useState(initial ? initial.start : "");
+  const [end, setEnd] = useState(initial ? initial.end : "");
+  return (
+    <div className="card stack pin2">
+      <h2>{initial ? "Edit trip" : "New trip"}</h2>
+      <label>Trip name<input value={name} onChange={e => setName(e.target.value)} /></label>
+      <div className="row">
+        <label>Start<input type="date" value={start} onChange={e => setStart(e.target.value)} /></label>
+        <label>End<input type="date" value={end} onChange={e => setEnd(e.target.value)} /></label>
+      </div>
+      <div className="row">
+        <button className="btn primary" disabled={!name.trim()} onClick={() => onSave({ name: name.trim(), start, end })}>Save</button>
+        <button className="btn" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function Trips({ trips, onCreate, onOpen }) {
+  const [creating, setCreating] = useState(false);
+  const isPast = t => t.end && t.end < today();
+  const isUpcoming = t => t.start && t.start > today();
+  const upcoming = trips.filter(t => !isPast(t) && isUpcoming(t));
+  const current = trips.filter(t => !isPast(t) && !isUpcoming(t));
+  const past = trips.filter(isPast);
+  const Cards = ({ list }) => (
+    <div className="grid">
+      {list.map(t => (
+        <button key={t.id} className="tripcard" onClick={() => onOpen(t.id)}>
+          <h3>{t.name}</h3>
+          {(t.start || t.end) && <span className="small">{t.start || ""}{t.start && t.end ? " to " : ""}{!t.start && t.end ? "Ends " : ""}{t.end || ""}</span>}
+          <span className="small">{t.people.length} people · {money(t.expenses.reduce((s, e) => s + e.amount, 0))}</span>
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="stack">
+      <h1>Your trips</h1>
+      {trips.length === 0 && !creating && <Empty title="No trips yet" />}
+      {upcoming.length > 0 && <><h2>Upcoming</h2><Cards list={upcoming} /></>}
+      {current.length > 0 && <><h2>Current</h2><Cards list={current} /></>}
+      {past.length > 0 && <><h2>Past</h2><Cards list={past} /></>}
+      {creating && <TripForm onCancel={() => setCreating(false)} onSave={d => { onCreate(d); setCreating(false); }} />}
+      {!creating && <div className="new-trip-action"><button className="btn primary" onClick={() => setCreating(true)}>＋ New trip</button></div>}
+    </div>
+  );
+}
+
+/* ============ 5. EXPENSE FORM (one form for everything) ============ */
+function ExpenseForm({ people, initial, onSave, onCancel }) {
+  const i = initial || {};
+  const [desc, setDesc] = useState(i.desc || "");
+  const [date, setDate] = useState(i.date || today());
+  const [payer, setPayer] = useState(i.payer || "");
+  const [base, setBase] = useState(i.base ?? "");
+  const [taxOn, setTaxOn] = useState((i.taxPct || 0) > 0);
+  const [taxPct, setTaxPct] = useState(i.taxPct || "");
+  const [method, setMethod] = useState(i.method || "equal");
+  const [split, setSplit] = useState(i.split || []);
+  const [shares, setShares] = useState(i.shares || {});
+  const [err, setErr] = useState("");
+
+  // live numbers shown in the slip
+  const before = +base || 0;
+  const tax = taxOn ? (before * (+taxPct || 0)) / 100 : 0;
+  const total = before + tax;
+  const owed = splitTotal(method, total, split, shares);
+  const nameOf = id => (people.find(p => p.id === id) || {}).name;
+
+  function save() {
+    if (!desc.trim() || !payer) return setErr("Add a description and who paid.");
+    if (!(before > 0)) return setErr("Enter an amount above zero.");
+    if (Object.keys(owed).length === 0) return setErr(method === "equal" ? "Pick at least one person." : "Enter a share for at least one person.");
+    const cleanShares = {};
+    Object.keys(shares).forEach(id => { if (+shares[id] > 0) cleanShares[id] = +shares[id]; });
+    onSave({ id: i.id || uid(), desc: desc.trim(), date: date || today(), payer, base: before, taxPct: taxOn ? +taxPct || 0 : 0, amount: total, method, split: method === "equal" ? split : [], shares: method === "shares" ? cleanShares : {} });
+  }
+
+  return (
+    <div className="card stack">
+      <h2>{initial ? "Edit expense" : "New expense"}</h2>
+      <div className="row">
+        <label style={{ flex: 2, minWidth: 200 }}>What for<input value={desc} onChange={e => setDesc(e.target.value)} /></label>
+        <label>Date (optional)<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+      </div>
+      <div className="stack"><b>Paid by</b><PersonChips people={people} selected={[payer]} onToggle={setPayer} /></div>
+      <div className="row">
+        <label>Amount (₹)<input type="number" min="0" value={base} onChange={e => setBase(e.target.value)} /></label>
+        <label className="row" style={{ marginTop: 22 }}>
+          <input type="checkbox" checked={taxOn} onChange={e => setTaxOn(e.target.checked)} /> Add tax
+        </label>
+        {taxOn && <label>Tax %<input type="number" min="0" style={{ width: 100 }} value={taxPct} onChange={e => setTaxPct(e.target.value)} /></label>}
+      </div>
+
+      <div className="row"><b>Split</b>
+        <div className="seg">
+          <button type="button" aria-pressed={method === "equal"} onClick={() => setMethod("equal")}>Equal split</button>
+          <button type="button" aria-pressed={method === "shares"} onClick={() => setMethod("shares")}>Split by shares</button>
+        </div>
+      </div>
+      {method === "equal" ? (
+        <div className="stack">
+          <div><button type="button" className="btn sm" onClick={() => setSplit(split.length === people.length ? [] : people.map(p => p.id))}>{split.length === people.length ? "Clear all" : "Select everyone"}</button></div>
+          <PersonChips people={people} selected={split} onToggle={id => setSplit(toggle(split, id))} />
+        </div>
+      ) : (
+        <div className="stack">
+          <p className="small">Enter shares, for example 2 and 1. Leave blank to leave someone out.</p>
+          {people.map(p => (
+            <div className="shr" key={p.id}>
+              <b>{p.name}</b>
+              <input type="number" min="0" style={{ width: 90 }} aria-label={"Shares for " + p.name} value={shares[p.id] ?? ""} onChange={e => setShares({ ...shares, [p.id]: e.target.value })} />
+              <span className="amt">{owed[p.id] ? money(owed[p.id]) : ""}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="slip">
+        <div><span>Before tax</span><span className="amt">{money(before)}</span></div>
+        {taxOn && <div><span>Tax{+taxPct ? " (" + taxPct + "%)" : ""}</span><span className="amt">{money(tax)}</span></div>}
+        <div className="tot"><span>Total</span><span>{money(total)}</span></div>
+        {Object.keys(owed).map(id => <div key={id}><span>{nameOf(id)}</span><span className="amt">{money(owed[id])}</span></div>)}
+      </div>
+      {err && <div className="err" role="alert">{err}</div>}
+      <div className="row"><button className="btn primary" onClick={save}>Save expense</button><button className="btn" onClick={onCancel}>Cancel</button></div>
+    </div>
+  );
+}
+
+/* ============ 6. TRIP TABS ============ */
+function Expenses({ trip, patch, setTab }) {
+  const [editing, setEditing] = useState(null); // null | "new" | expense
+  const nameOf = id => (trip.people.find(p => p.id === id) || {}).name || "?";
+  if (editing) {
+    return <ExpenseForm people={trip.people} initial={editing === "new" ? null : editing} onCancel={() => setEditing(null)}
+      onSave={e => { patch(t => ({ ...t, expenses: editing === "new" ? [e, ...t.expenses] : t.expenses.map(x => (x.id === e.id ? e : x)) })); setEditing(null); }} />;
+  }
+  if (trip.people.length === 0)
+    return <Empty title="Add people first" text="Expenses are split between the people on this trip." action="Go to People" onAction={() => setTab("People")} />;
+  const total = trip.expenses.reduce((s, e) => s + e.amount, 0);
+  return (
+    <div className="stack">
+      {trip.expenses.length > 0
+        ? <div className="row between"><h2>Expenses · {money(total)}</h2><button className="btn primary" onClick={() => setEditing("new")}>＋ Add expense</button></div>
+        : <Empty title="Go spend some money!" action="＋ Add expense" onAction={() => setEditing("new")} />}
+      {trip.expenses.map(e => (
+        <div className="item" key={e.id}>
+          <div><h3>{e.desc}</h3><span className="small">{e.date} · paid by {nameOf(e.payer)}{e.taxPct > 0 ? " · incl. " + e.taxPct + "% tax" : ""}{e.method === "shares" ? " · by shares" : ""}</span></div>
+          <div className="row"><span className="amt">{money(e.amount)}</span>
+            <EditBtn onClick={() => setEditing(e)} />
+            <button className="btn sm danger" onClick={() => patch(t => ({ ...t, expenses: t.expenses.filter(x => x.id !== e.id) }))}>Delete</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function People({ trip, patch }) {
+  const [name, setName] = useState("");
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [msg, setMsg] = useState("");
+  const inUse = id => trip.expenses.some(e => e.payer === id || e.split.includes(id) || (e.shares[id] > 0)) || trip.payments.some(p => p.from === id || p.to === id);
+  const add = () => { if (!name.trim()) return; patch(t => ({ ...t, people: [...t.people, { id: uid(), name: name.trim() }] })); setName(""); };
+  const remove = p => {
+    if (inUse(p.id)) return setMsg(p.name + " is in an expense or repayment. Delete those first.");
+    setMsg(""); patch(t => ({ ...t, people: t.people.filter(x => x.id !== p.id) }));
+  };
+  return (
+    <div className="stack">
+      <h2>People</h2>
+      <div className="row">
+        <input placeholder="Name" aria-label="Name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
+        <button className="btn primary" disabled={!name.trim()} onClick={add}>Add</button>
+      </div>
+      {msg && <div className="err" role="alert">{msg}</div>}
+      {trip.people.length === 0 && <Empty title="No one yet" text="Add the people on this trip. They only need a name." />}
+      {trip.people.map(p => (
+        <div className="item" key={p.id}>
+          {editId === p.id ? <input autoFocus value={editName} aria-label="New name" onChange={e => setEditName(e.target.value)} /> : <h3>{p.name}</h3>}
+          <div className="row">
+            {editId === p.id
+              ? <button className="btn sm primary" disabled={!editName.trim()} onClick={() => { patch(t => ({ ...t, people: t.people.map(x => (x.id === p.id ? { ...x, name: editName.trim() } : x)) })); setEditId(null); }}>Save</button>
+              : <EditBtn onClick={() => { setEditId(p.id); setEditName(p.name); }} />}
+            <button className="btn sm danger" onClick={() => remove(p)}>Delete</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Suggestion({ s, nameOf, onPay }) {
+  const [val, setVal] = useState("");
+  const amt = val === "" ? s.amount : +val;
+  const bad = !(amt > 0) || amt > s.amount + 0.005;
+  return (
+    <div className="item pay">
+      <div><b>{nameOf(s.from)}</b> pays <b>{nameOf(s.to)}</b> <span className="amt">{money(s.amount)}</span></div>
+      <div className="row">
+        <input type="number" min="0" style={{ width: 120 }} placeholder="Full" aria-label="Amount to record" value={val} onChange={e => setVal(e.target.value)} />
+        <button className="btn sm primary" disabled={bad} onClick={() => { onPay({ id: uid(), from: s.from, to: s.to, amount: amt }); setVal(""); }}>{val === "" ? "Record full" : "Record part"}</button>
+      </div>
+    </div>
+  );
+}
+
+function Settle({ trip, patch }) {
+  const nameOf = id => (trip.people.find(p => p.id === id) || {}).name || "?";
+  const bal = getBalances(trip);
+  const sug = getSuggestions(bal);
+  if (trip.expenses.length === 0) return <Empty title="Nothing to settle" text="Add an expense first." />;
+  return (
+    <div className="stack">
+      <h2>Settle up</h2>
+      <div className="card stack"><h3>People owe you money!</h3>
+        {trip.people.map(p => {
+          const v = bal[p.id] || 0, ok = Math.abs(v) < 0.005;
+          return <div className="row between" key={p.id}><span>{p.name}</span>
+            <span className={"pill " + (ok ? "" : v > 0 ? "pos" : "neg")}>{ok ? "Settled" : v > 0 ? "Gets " + money(v) : "Owes " + money(-v)}</span></div>;
+        })}
+      </div>
+      {sug.length === 0 && <Empty title="All square" text="Everyone is settled." />}
+      {sug.map(s => <Suggestion key={s.from + s.to + s.amount} s={s} nameOf={nameOf} onPay={p => patch(t => ({ ...t, payments: [...t.payments, p] }))} />)}
+      {trip.payments.length > 0 && <>
+        <h3>Repayments</h3>
+        {trip.payments.map(p => (
+          <div className="item pay" key={p.id}><span>{nameOf(p.from)} paid {nameOf(p.to)}</span>
+            <div className="row"><span className="amt">{money(p.amount)}</span>
+              <button className="btn sm danger" onClick={() => patch(t => ({ ...t, payments: t.payments.filter(x => x.id !== p.id) }))}>Undo</button></div></div>
+        ))}
+      </>}
+    </div>
+  );
+}
+
+function Workspace({ trip, patch, onBack, onDelete }) {
+  const [tab, setTab] = useState("Expenses");
+  const [editing, setEditing] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  return (
+    <div>
+      <button className="btn sm" onClick={onBack}>← Trips</button>
+      <div className="row between" style={{ margin: "18px 0 0" }}>
+        <div className="row"><h1>{trip.name}</h1><EditBtn onClick={() => setEditing(true)} /></div>
+        <div className="row">
+          {confirmDel
+            ? <><button className="btn sm danger" onClick={onDelete}>Yes, delete</button><button className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button></>
+            : <button className="btn sm danger" onClick={() => setConfirmDel(true)}>Delete trip</button>}
+        </div>
+      </div>
+      {(trip.start || trip.end) && <p className="small">{trip.start || ""}{trip.start && trip.end ? " to " : ""}{!trip.start && trip.end ? "Ends " : ""}{trip.end || ""}</p>}
+      {editing && <div style={{ marginTop: 22 }}><TripForm initial={trip} onCancel={() => setEditing(false)} onSave={d => { patch(t => ({ ...t, ...d })); setEditing(false); }} /></div>}
+      <div className="tabs" role="tablist">
+        {["Expenses", "People", "Settle Up"].map(t => <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+      </div>
+      {tab === "Expenses" && <Expenses trip={trip} patch={patch} setTab={setTab} />}
+      {tab === "People" && <People trip={trip} patch={patch} />}
+      {tab === "Settle Up" && <Settle trip={trip} patch={patch} />}
+    </div>
+  );
+}
+
+/* ============ 7. APP: all data lives here in memory (lost on refresh) ============ */
+function App() {
+  const [screen, setScreen] = useState("welcome");
+  const [trips, setTrips] = useState([]);   // starts empty. No sample data.
+  const [openId, setOpenId] = useState(null);
+  const trip = trips.find(t => t.id === openId);
+  const patch = fn => setTrips(ts => ts.map(t => (t.id === openId ? fn(t) : t)));
+
+  if (screen === "welcome") return <Welcome go={setScreen} />;
+  if (screen === "signin" || screen === "signup") return <Auth mode={screen} go={setScreen} />;
+  return (
+    <div className="wrap">
+      <div className="exitbar"><button className="btn sm exit" onClick={() => { setOpenId(null); setScreen("welcome"); }}>Exit</button></div>
+      <Mast />
+      {trip
+        ? <Workspace trip={trip} patch={patch} onBack={() => setOpenId(null)} onDelete={() => { setTrips(trips.filter(t => t.id !== openId)); setOpenId(null); }} />
+        : <Trips trips={trips} onOpen={setOpenId}
+            onCreate={d => { const t = { id: uid(), ...d, people: [], expenses: [], payments: [] }; setTrips([...trips, t]); setOpenId(t.id); }} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
